@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PizzaFrac</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--check:rgba(216,65,47,.22);--card:#FFFDF7;--ink:#3B1F1A;--tomato:#D8412F;--tomato-d:#A92E20;--cheese:#FFC83D;--basil:#2E8B57;--pale:#F1DFB9;--line:#E9D5B0;--soft:#FFF0D0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#2A1512;--check:rgba(216,65,47,.3);--card:#3A211C;--ink:#FFF1DC;--pale:#6B4A3C;--line:#5A3A30;--soft:#4A2B24;--basil:#4CC184}}
+:root[data-theme="dark"]{--bg:#2A1512;--check:rgba(216,65,47,.3);--card:#3A211C;--ink:#FFF1DC;--pale:#6B4A3C;--line:#5A3A30;--soft:#4A2B24;--basil:#4CC184}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font-family:'Baloo 2','Trebuchet MS',system-ui,sans-serif;color:var(--ink);background-color:var(--bg);
+background-image:linear-gradient(90deg,var(--check) 50%,transparent 50%),linear-gradient(var(--check) 50%,transparent 50%);background-size:56px 56px;padding:16px}
+#app{max-width:680px;margin:0 auto;background:var(--card);border:4px solid var(--tomato);border-radius:28px;padding:18px 18px 24px;text-align:center;box-shadow:0 8px 0 var(--tomato-d)}
+.coach{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:6px}
+.chef{font-size:46px;line-height:1;flex:none}
+.bub{background:var(--soft);border:2px solid var(--line);border-radius:18px 18px 18px 4px;padding:8px 14px;font-size:18px;font-weight:500}
+h1{font-size:clamp(40px,10vw,64px);font-weight:800;color:var(--tomato);margin:4px 0;line-height:1}
+h2{font-size:26px;margin:8px 0}
+.pz{width:min(74vw,300px);height:auto;display:block;margin:6px auto}
+.pz .sl-on{fill:var(--cheese)}.pz .sl-off{fill:var(--pale)}
+.pz .pp{fill:#C0392B;stroke:#8E2417;stroke-width:2}.pz .off .pp{opacity:.4}
+.pz path,.pz circle.sl{stroke:#B8321F;stroke-width:3}
+.pz .ck{cursor:pointer}.pz .ck:hover path,.pz .ck:focus-visible path{stroke:var(--basil);stroke-width:5}
+.pz .ck:focus{outline:none}
+.spin{animation:spin .9s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spin{from{transform:rotate(-200deg) scale(.4);opacity:0}}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+button{font:inherit;font-weight:700;cursor:pointer}
+.btn{background:var(--tomato);color:#fff;border:0;border-radius:999px;padding:10px 30px;font-size:24px;box-shadow:0 5px 0 var(--tomato-d)}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--tomato-d)}
+.chip,.opt{background:var(--card);color:var(--ink);border:3px solid var(--tomato);border-radius:18px;font-size:24px;padding:8px 20px;min-width:84px}
+.chip[aria-pressed="true"]{background:var(--cheese);color:#3B1F1A}
+.opt.good{background:var(--basil);border-color:var(--basil);color:#fff}
+.opt.bad{border-color:#999;opacity:.55}
+.opt.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+button:focus-visible{outline:4px solid var(--basil);outline-offset:3px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-size:30px;font-weight:800}
+.fr i{display:block;width:100%;min-width:26px;height:4px;background:currentColor;border-radius:2px;margin:3px 0}
+.msg{min-height:30px;font-size:20px;font-weight:700;margin:4px 0}
+.msg.ok{color:var(--basil)}.msg.no{color:var(--tomato)}
+.note{background:var(--soft);border:2px dashed var(--tomato);border-radius:16px;padding:10px 14px;margin:10px 0;text-align:left;font-size:18px;line-height:1.35}
+.note b,.lab b{color:var(--tomato)}.note .fr{font-size:20px;vertical-align:middle}.note ol{margin:4px 0 0;padding-left:22px}
+.lab{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:6px 0}
+.lab ul{list-style:none;margin:0;padding:0;text-align:left;font-size:18px;max-width:300px}.lab li{margin:6px 0}
+.stars{font-size:44px;letter-spacing:6px;line-height:1.1}
+.conf{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.conf span{position:absolute;top:-40px;font-size:28px;animation:fall 3.2s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+.small{font-size:16px;opacity:.8}
+@media(prefers-reduced-motion:reduce){.spin,.shake{animation:none}.conf{display:none}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const app=document.getElementById('app');
+const S={p:1,n:2,k:1,sel:new Set(),t:0,msg:'',ok:false,done:false,score:0,ans:null,f:null};
+const T4=[1,2],R5=[[2,1],[4,1],[4,2],[4,3]],O5=['1/2','1/4','2/4','3/4'];
+const Q6=[[4,3,['1/4','3/4','2/4']],[2,1,['1/2','1/4','3/4']],[4,2,['3/4','2/4','1/4']]];
+const NM={2:'setengah',4:'seperempat',8:'seperdelapan'};
+const fr=s=>{const[a,b]=s.split('/');return `<span class="fr"><b>${a}</b><i></i><b>${b}</b></span>`};
+const expl=(n,k)=>`Seluruh bagian ada <b>${n}</b> (penyebut). Bagian berwarna ada <b>${k}</b> (pembilang). Jadi pecahannya ${fr(k+'/'+n)}`;
+function pizza(n,sel,mode,click){
+ let s=`<svg class="pz" viewBox="0 0 220 220" role="img" aria-label="Pizza dibagi ${n} bagian"><circle cx="110" cy="110" r="106" fill="#D98E4A"/><circle cx="110" cy="110" r="98" fill="#B8321F"/>`;
+ const R=94,P=Math.PI;
+ for(let i=0;i<n;i++){
+  const on=mode==='all'||sel.has(i),a0=i/n*2*P-P/2,a1=(i+1)/n*2*P-P/2,am=(a0+a1)/2;
+  const pt=(a,r)=>[110+r*Math.cos(a),110+r*Math.sin(a)];
+  let pp=[];
+  if(n==1){for(let j=0;j<6;j++)pp.push(pt(j*P/3,58));pp.push([110,110])}
+  else{pp.push(pt(am,n>4?62:66));if(n<=4)pp.push(pt(am,34))}
+  const r=n>4?7:11,lab=`aria-label="Bagian ${i+1}${on?', terpilih':''}"`;
+  const att=click?`class="ck" data-i="${i}" tabindex="0" role="button" ${lab}`:'';
+  let shape;
+  if(n==1)shape=`<circle class="sl ${on?'sl-on':'sl-off'}" cx="110" cy="110" r="${R}"/>`;
+  else{const[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R);shape=`<path class="${on?'sl-on':'sl-off'}" d="M110 110L${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}Z"/>`}
+  s+=`<g ${att}><g class="${on?'':'off'}">${shape}${pp.map(q=>`<circle class="pp" cx="${q[0]}" cy="${q[1]}" r="${r}"/>`).join('')}</g></g>`;
+ }
+ return s+'</svg>';
+}
+const coach=t=>`<div class="coach"><div class="chef" aria-hidden="true">👨‍🍳</div><div class="bub">${t}</div></div>`;
+const first=k=>new Set(Array.from({length:k},(_,i)=>i));
+const next=(p,l)=>`<div class="row"><button class="btn" data-go="${p}">${l||'Lanjut'}</button></div>`;
+function opts(list,pick,right){
+ return `<div class="row">${list.map(o=>{
+  let c='opt';if(pick){if(o===right)c+=' good';else if(o===pick)c+=' bad shake'}
+  return `<button class="${c}" data-opt="${o}" ${pick?'disabled':''} aria-label="${o.replace('/',' per ')}">${fr(o)}</button>`}).join('')}</div>`;
+}
+function view(){
+ const m=`<div class="msg ${S.ok?'ok':'no'}" aria-live="polite">${S.msg}</div>`;
+ const nt=h=>`<div class="note">${h}</div>`;
+ switch(S.p){
+ case 1:return `${coach('Halo! Aku Koki Pizza. Yuk belajar pecahan bareng!')}<h1>PizzaFrac</h1><div class="spin">${pizza(1,0,'all')}</div>
+  ${nt('Hari ini kamu akan belajar:<ol><li>Apa itu pecahan</li><li>Membaca pembilang dan penyebut</li><li>Memilih dan mencocokkan pecahan pada pizza</li></ol>')}${next(2,'Mulai')}`;
+ case 2:return `${coach('Perhatikan pizza ini. Belum ada yang dipotong.')}${pizza(1,0,'all')}<h2>Ini 1 pizza utuh</h2>
+  ${nt('<b>Pecahan</b> menunjukkan <b>bagian dari keseluruhan</b>. Pizza yang belum dipotong kita hitung sebagai 1 pizza utuh. Kalau pizza dipotong, setiap potongan adalah bagian dari pizza utuh itu.')}${next(3)}`;
+ case 3:return `${coach('Pilih mau dipotong jadi berapa bagian. Semua potongan sama besar.')}${pizza(S.n,0,'all')}
+  <div class="row" role="group" aria-label="Jumlah bagian">${[2,4,8].map(n=>`<button class="chip" data-n="${n}" aria-pressed="${S.n==n}">${n}</button>`).join('')}</div>
+  <h2>Pizza dibagi jadi ${S.n} bagian sama besar</h2>
+  ${nt(`Syarat pecahan: semua potongan harus <b>sama besar</b>. Satu potongan disebut <b>${NM[S.n]}</b>, ditulis ${fr('1/'+S.n)}. Makin banyak bagiannya, makin kecil tiap potongannya.`)}${next(4)}`;
+ case 4:{const k=S.k;return `${coach('Sekarang kita kenalan dengan cara menulis pecahan.')}${pizza(4,first(k),'sel')}
+  <div class="row" role="group" aria-label="Jumlah bagian berwarna">${[1,2,3].map(x=>`<button class="chip" data-k="${x}" aria-pressed="${k==x}">${x} bagian</button>`).join('')}</div>
+  <div class="lab">${fr(k+'/4')}<ul><li><b>${k}</b> = <b>pembilang</b>, yaitu jumlah bagian yang berwarna</li><li><b>4</b> = <b>penyebut</b>, yaitu jumlah seluruh bagian</li></ul></div>
+  ${nt(`Pizza dipotong jadi 4 bagian sama besar, lalu ${k} bagian diambil. Maka ditulis <b>${k}/4</b> dan dibaca “${k} per 4”. Coba ganti jumlah bagiannya dan lihat angkanya berubah.`)}${next(5)}`}
+ case 5:{const tg=T4[S.t];
+  return `${coach(`Tantangan ${S.t+1} dari 2: sentuh ${tg} bagian pizza.`)}${pizza(4,S.sel,'sel',true)}
+  <h2>Terpilih: ${S.sel.size} dari 4 bagian</h2>${m}
+  ${S.done?nt(`Pizza punya 4 bagian seluruhnya, jadi <b>penyebut = 4</b>. Kamu memilih ${tg} bagian, jadi <b>pembilang = ${tg}</b>. Ditulis ${fr(tg+'/4')}`)+next(S.t==0?5:6,S.t==0?'Tantangan berikutnya':'Lanjut'):nt('Pizza ini punya <b>4 bagian sama besar</b>. Sentuh potongan untuk mewarnainya, sentuh lagi untuk membatalkan.')}`}
+ case 6:{const[n,k]=R5[S.t],r=k+'/'+n;
+  return `${coach(`Soal ${S.t+1} dari 4: berapa pecahan untuk bagian yang berwarna?`)}${pizza(n,first(k),'sel')}
+  ${opts(O5,S.ans,S.done?r:null)}${m}
+  ${S.done?nt(expl(n,k))+next(S.t<3?6:7,S.t<3?'Lanjut':'Mulai latihan'):nt('Caranya: <ol><li>Hitung <b>seluruh bagian</b> pizza, itu penyebut.</li><li>Hitung <b>bagian berwarna</b>, itu pembilang.</li><li>Tulis pembilang di atas, penyebut di bawah.</li></ol>')}`}
+ case 7:{const[n,k,o]=Q6[S.t],r=k+'/'+n;
+  return `${coach(`Latihan ${S.t+1} dari 3: pilih lambang pecahan yang tepat.`)}${pizza(n,first(k),'sel')}
+  ${opts(o,S.ans,S.ans?r:null)}${m}
+  ${S.ans?nt(expl(n,k))+next(S.t<2?7:8,S.t<2?'Lanjut':'Lihat hasil'):nt('Ingat: pembilang = bagian berwarna, penyebut = seluruh bagian.')}`}
+ default:return `${coach(S.score==3?'Hebat! Semua jawabanmu benar!':S.score>0?'Bagus! Sedikit lagi kamu jadi juara.':'Tidak apa-apa. Yuk coba lagi, kamu pasti bisa!')}<div class="conf" aria-hidden="true">${Array.from({length:14},(_,i)=>`<span style="left:${i*7+2}%;animation-delay:${(i%5)*.4}s">${['🍕','⭐','🎉'][i%3]}</span>`).join('')}</div><h1>${['Koki Baru','Koki Pemula','Koki Hebat','Koki Pecahan Juara'][S.score]}</h1><div class="stars" role="img" aria-label="${S.score} dari 3 bintang">${'⭐'.repeat(S.score)+'☆'.repeat(3-S.score)}</div>
+  <p class="small">Kamu menjawab ${S.score} dari 3 soal latihan dengan benar</p><div class="spin">${pizza(8,0,'all')}</div>
+  ${nt('Ingat: <b>pecahan</b> = bagian dari keseluruhan. <b>Pembilang</b> = bagian yang berwarna, <b>penyebut</b> = seluruh bagian yang sama besar.')}<div class="row"><button class="btn" data-go="1">Main Lagi</button><button class="chip" data-go="7">Ulangi latihan</button></div>`}
+}
+function render(){app.innerHTML=view();if(S.f){const e=app.querySelector(S.f);if(e)e.focus()}}
+function go(p){Object.assign(S,{p,t:0,k:1,sel:new Set(),msg:'',ok:false,done:false,ans:null,f:null});if(p==3)S.n=2;if(p==1||p==7)S.score=0;render();scrollTo(0,0)}
+function step(p){Object.assign(S,{p,sel:new Set(),msg:'',ok:false,done:false,ans:null,f:null});render()}
+app.addEventListener('click',e=>{
+ const b=e.target.closest('[data-go],[data-n],[data-k],[data-opt],[data-i]');if(!b)return;
+ if(b.dataset.go){const g=+b.dataset.go;if(g==S.p&&g>=5&&g<=7){S.t++;step(g)}else go(g);return}
+ if(b.dataset.n){S.n=+b.dataset.n;S.f=`[data-n="${S.n}"]`;render();return}
+ if(b.dataset.k){S.k=+b.dataset.k;S.f=`[data-k="${S.k}"]`;render();return}
+ if(S.done&&S.p==5)return;
+ if(b.dataset.i!==undefined){const i=+b.dataset.i,tg=T4[S.t];
+  S.sel.has(i)?S.sel.delete(i):S.sel.add(i);S.f=`[data-i="${i}"]`;
+  if(S.sel.size==tg){S.done=true;S.ok=true;S.msg='Benar!';S.f=null}
+  else if(S.sel.size>tg){S.ok=false;S.msg=`Pilih tepat ${tg} bagian saja. Sentuh lagi untuk membatalkan.`}
+  else{S.msg=''}
+  render();return}
+ if(b.dataset.opt){const o=b.dataset.opt;
+  if(S.p==6){const[n,k]=R5[S.t],r=k+'/'+n;
+   if(o==r){S.ans=o;S.done=true;S.ok=true;S.msg='Benar!'}
+   else{S.ok=false;S.msg='Belum tepat. Hitung seluruh bagian dulu, lalu bagian yang berwarna.';render();return}}
+  else{const[n,k]=Q6[S.t],r=k+'/'+n;S.ans=o;S.ok=o==r;if(S.ok)S.score++;S.msg=S.ok?'Benar!':'Belum tepat, tidak apa-apa. Perhatikan penjelasannya.'}
+  render()}
+});
+app.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.i!==undefined){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+render();
+</script>
+</body>
+</html>
